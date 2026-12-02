@@ -7,9 +7,14 @@
 
 import pandas as pd
 from tqdm import tqdm
+from pathlib import Path
 
-result_path = "./../results/minimal_v6/"
+RESULT_FILE = "minimal_v6"
 name_dataframe_summary = "dataframe_summary"
+
+PROJECT_DIR = Path(__file__).resolve().parent
+result_path = PROJECT_DIR.parent / "results" / RESULT_FILE
+result_path = str(result_path) + "/"
 
 # Cargar el DataFrame
 datasets = {
@@ -23,7 +28,7 @@ datasets = {
     "Neoplasm": "AbstRCT_neoplasm_Minimal_Grafo.pkl",
     "ACSP":     "ACSP_Minimal_Grafo.pkl",
     "AMP":      "AMP_Minimal_Grafo.pkl",
-    "USD":      "USD_Minimal_Grafo.pkl",
+    # "USD":      "USD_Minimal_Grafo.pkl",
 }
 
 # Lista de Dataframes

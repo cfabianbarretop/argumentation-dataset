@@ -7,12 +7,18 @@ import networkx as nx
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from tqdm import tqdm
-
-result_path = "./../results/minimal_v6/"
-path_minimal = "./../dataset_minimal/"
+from pathlib import Path
 
 columna = "text_id"
 name_graph_minimal = "_Minimal_Grafo.pkl"
+RESULT_FILE = "minimal_v6"
+DATASET_SOURCE = "MINIMAL"
+
+PROJECT_DIR = Path(__file__).resolve().parent
+result_path = PROJECT_DIR.parent / "results" / RESULT_FILE
+path_minimal = PROJECT_DIR.parent.parent / "data" / DATASET_SOURCE
+result_path = str(result_path) + "/"
+path_minimal = str(path_minimal) + "/"
 
 # Cargar 0 CSV
 # Componente
@@ -33,6 +39,8 @@ dfr = pd.concat(
     [dfr_train, dfr_test, dfr_val],
     ignore_index=True
 )
+# dfc = pd.read_csv(path_minimal + "component_test.csv")
+# dfr = pd.read_csv(path_minimal + "relation_test.csv")
 
 # Lista de datasets conhecidos
 DATASETS = ["CDCP", "AAEC", "ArGPT", "MTC", "AASD", "AbstRCT_glaucoma", "AbstRCT_mixed", "AbstRCT_neoplasm",
@@ -158,12 +166,18 @@ def crear_grafo(df_nodes, df_graph):
     n_isolates = nx.number_of_isolates(G)
     n_comp = nx.number_weakly_connected_components(G)
     n_root = len([n for n, d in G.in_degree() if d == 0])
+    # root = [n for n, d in G.in_degree() if d == 0][0]
     is_directed_acyclic_graph = nx.is_directed_acyclic_graph(G)
     is_connected = nx.is_weakly_connected(G)
     is_tree = nx.is_tree(G)
     is_arborescence = nx.is_arborescence(G)
     is_forest = nx.is_forest(G)
+    # profundidad = nx.single_source_shortest_path_length(G, source=root)
+    # max_height = max(profundidad.values())
+    # niveles = list(nx.bfs_layers(G, root))
+    # max_width = max(len(nivel) for nivel in niveles)
     
+    # return G, n_nodes, n_edges, n_isolates, n_comp, n_root, root, is_directed_acyclic_graph, is_connected, is_tree, is_arborescence, is_forest, max_height, max_width
     return G, n_nodes, n_edges, n_isolates, n_comp, n_root, is_directed_acyclic_graph, is_connected, is_tree, is_arborescence, is_forest
 
 # Disenho do grafo
@@ -222,6 +236,7 @@ def plot_grafo(text_id, G):
 # Processo
 # ------------------------------------------------------------------
 for index, row in tqdm(conteo.iterrows(), total=len(conteo)):
+    # if index == 9:
     name_graph = row['valor'] + name_graph_minimal
     dfc_name_dataset_summary = get_dfc_dataset_sumary(indice_tableta_dataset=index)
     info = "info"
@@ -231,11 +246,14 @@ for index, row in tqdm(conteo.iterrows(), total=len(conteo)):
     n_isol = "n_isolates"
     n_comp = "n_comp"
     n_root = "n_root"
+    nome_root = "root"
     is_acyclic = "is_acyclic"
     is_connected = "is_connected"
     is_tree = "is_tree"
     is_arborescence = "is_arborescence"
     is_forest = "is_forest"
+    h_max = "height"
+    w_max = "width"
 
     dfc_name_dataset_summary[info] = None
     dfc_name_dataset_summary[g] = None
@@ -244,17 +262,21 @@ for index, row in tqdm(conteo.iterrows(), total=len(conteo)):
     dfc_name_dataset_summary[n_isol] = None
     dfc_name_dataset_summary[n_comp] = None
     dfc_name_dataset_summary[n_root] = None
+    # dfc_name_dataset_summary[nome_root] = None
     dfc_name_dataset_summary[is_acyclic] = None
     dfc_name_dataset_summary[is_connected] = None
     dfc_name_dataset_summary[is_tree] = None
     dfc_name_dataset_summary[is_arborescence] = None
     dfc_name_dataset_summary[is_forest] = None
+    # dfc_name_dataset_summary[h_max] = None
+    # dfc_name_dataset_summary[w_max] = None
 
     for idx, component_id in dfc_name_dataset_summary[columna].items():
         df_nodes = get_nodes(component_id)
         df_edges = get_edges(component_id)
         df_graph = get_data_graph(df_nodes, df_edges)
         graph, n_nodes, n_edges, n_isolates, n_compts, n_rootes, acyclic, connected, tree, arborescence, forest = crear_grafo(df_nodes, df_graph)
+        # graph, n_nodes, n_edges, n_isolates, n_compts, n_rootes, root, acyclic, connected, tree, arborescence, forest, max_height, max_width = crear_grafo(df_nodes, df_graph)
         dfc_name_dataset_summary.at[idx, info] = df_graph
         dfc_name_dataset_summary.at[idx, g] = graph
         dfc_name_dataset_summary.at[idx, n_node] = n_nodes
@@ -262,10 +284,13 @@ for index, row in tqdm(conteo.iterrows(), total=len(conteo)):
         dfc_name_dataset_summary.at[idx, n_isol] = n_isolates
         dfc_name_dataset_summary.at[idx, n_comp] = n_compts
         dfc_name_dataset_summary.at[idx, n_root] = n_rootes
+        # dfc_name_dataset_summary.at[idx, nome_root] = root
         dfc_name_dataset_summary.at[idx, is_acyclic] = acyclic
         dfc_name_dataset_summary.at[idx, is_connected] = connected
         dfc_name_dataset_summary.at[idx, is_tree] = tree
         dfc_name_dataset_summary.at[idx, is_arborescence] = arborescence
         dfc_name_dataset_summary.at[idx, is_forest] = forest
+        # dfc_name_dataset_summary.at[idx, h_max] = max_height
+        # dfc_name_dataset_summary.at[idx, w_max] = max_width
     dfc_name_dataset_summary.to_pickle(result_path + name_graph)
 
