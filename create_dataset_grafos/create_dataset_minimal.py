@@ -1,18 +1,32 @@
-# Primer paso: crear los dataset se base a datos .csv de:
-# (CDCP, AAEC, ArGPT, MTC, AASD)
+# =============================================================================
+# 
+#  Title:           Create each dataframe .pkl based in files .csv
+#  Description:     Is a firt step, it create each dataframe by each dataset
+#  Version:         V6
+#  Author:          cbarreto
+# 
+# =============================================================================
 
 import pandas as pd
 from tabulate import tabulate
 import networkx as nx
-import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 from tqdm import tqdm
+from pathlib import Path
 
-result_path = "./../results/minimal_v5/"
-path_minimal = "./../dataset_minimal/"
+NAME_COLUMN = "text_id"
+NAME_GRAPH_MINIMAL = "_Minimal_Grafo.pkl"
+RESULT_FILE = "minimal_v6"
+DATASET_SOURCE = "MINIMAL"
 
-columna = "text_id"
-name_graph_minimal = "_Minimal_Grafo.pkl"
+PROJECT_DIR = Path(__file__).resolve().parent
+RESULT_DIR = PROJECT_DIR.parent / "results"
+DATA_DIR = PROJECT_DIR.parent.parent / "data"
+
+result_dir = RESULT_DIR / RESULT_FILE
+result_dir.mkdir(parents=True, exist_ok=True) 
+
+result_path = str(result_dir) + "/"
+path_minimal = str(DATA_DIR / DATASET_SOURCE) + "/"
 
 # Cargar 0 CSV
 # Componente
@@ -34,11 +48,22 @@ dfr = pd.concat(
     ignore_index=True
 )
 
+# Lista de datasets conhecidos
+DATASETS = ["CDCP", "AAEC", "ArGPT", "MTC", "AASD", "AbstRCT_glaucoma", "AbstRCT_mixed", "AbstRCT_neoplasm",
+            "ACSP", "AMP", "USD",
+            ]
+
+def extraer_dataset(text_id):
+    for dataset in DATASETS:
+        if text_id.startswith(dataset):
+            return dataset
+    return "unknown"
+
 # Faz um conteo de registros de cada dataset
 conteo = (
-    dfc[columna]
+    dfc[NAME_COLUMN]
     .drop_duplicates()
-    .str.rsplit("_", n=1).str[0]
+    .map(extraer_dataset)
     .value_counts()
     .reset_index()
 )
@@ -46,7 +71,7 @@ conteo = (
 conteo.columns = ["valor", "cantidad"]
 
 conteo["porcentaje"] = (
-    conteo["cantidad"] / len(dfc[columna].drop_duplicates()) * 100
+    conteo["cantidad"] / len(dfc[NAME_COLUMN].drop_duplicates()) * 100
 ).round(2)
 
 print(tabulate(conteo.reset_index(), headers='keys', tablefmt='rounded_outline', showindex=False))
@@ -57,9 +82,9 @@ def get_dfc_dataset_sumary(indice_tableta_dataset):
     name_dataset = conteo["valor"][indice_tableta_dataset]
 
     # Só ids dos componentes
-    dfc_name_dataset = dfc[dfc[columna].str.contains(name_dataset, na=False)].copy()
+    dfc_name_dataset = dfc[dfc[NAME_COLUMN].str.contains(name_dataset, na=False)].copy()
     dfc_name_dataset_summary = (
-        dfc_name_dataset.groupby(columna)
+        dfc_name_dataset.groupby(NAME_COLUMN)
         .size()
         .reset_index(name="seg")
     )
@@ -67,11 +92,11 @@ def get_dfc_dataset_sumary(indice_tableta_dataset):
 
 # Obtener o nó por text_id
 def get_nodes(text_id):
-    dfc_filter = dfc[dfc[columna].str.contains(text_id, na=False)].copy()
+    dfc_filter = dfc[dfc[NAME_COLUMN].str.contains(text_id, na=False)].copy()
     return dfc_filter
 # Obtener as relações por text_id
 def get_edges(text_id):
-    dfr_filter = dfr[dfr[columna] == text_id]
+    dfr_filter = dfr[dfr[NAME_COLUMN] == text_id]
     dfr_filter = dfr_filter.dropna()
     return dfr_filter
 
@@ -152,66 +177,13 @@ def crear_grafo(df_nodes, df_graph):
     is_tree = nx.is_tree(G)
     is_arborescence = nx.is_arborescence(G)
     is_forest = nx.is_forest(G)
-    
     return G, n_nodes, n_edges, n_isolates, n_comp, n_root, is_directed_acyclic_graph, is_connected, is_tree, is_arborescence, is_forest
-
-# Disenho do grafo
-def plot_grafo(text_id, G):
-    # Cor por nó
-    color_nodo = {
-        "MajorClaim" : "#e74c3c",   # Vermelho
-        "Claim"      : "#3498db",   # Azul
-        "Premise"    : "#2ecc71",   # Verde
-    }
-    node_colors = [
-        color_nodo.get(G.nodes[n].get("component", ""), "#95a5a6")
-        for n in G.nodes()
-    ]
-
-    colores_label = {
-        "support" : "#27ae60",   # Verde oscuro
-        "attack"  : "#c0392b",   # Vermelho oscuro
-    }
-    edge_colors   = [colores_label.get(d["label"], "gray") for _, _, d in G.edges(data=True)]
-    
-    plt.figure(figsize=(14, 10))
-    pos = nx.spring_layout(G, seed=42, k=30, iterations=100)
-    
-    # Etiquetas de nodos con ID + tipo de componente
-    node_labels = {
-        n: f"{n}\n{G.nodes[n].get('component', '')}"
-        for n in G.nodes()
-    }
-
-    nx.draw_networkx_nodes(G, pos, node_color=node_colors, node_size=2000)
-    nx.draw_networkx_labels(G, pos, labels=node_labels, font_color="black", font_size=8, font_weight="bold")
-    nx.draw_networkx_edges(
-        G, pos,
-        edge_color=edge_colors,
-        arrows=True, arrowsize=25, arrowstyle="-|>",
-        width=2, connectionstyle="arc3,rad=0.1",
-        min_source_margin=30, min_target_margin=30,
-    )
-    
-    edge_labels = nx.get_edge_attributes(G, "label")
-    nx.draw_networkx_edge_labels(G, pos, edge_labels=edge_labels, font_size=7, font_color="darkgreen")
-    
-    leyenda = [
-        Line2D([0], [0], color="green", linewidth=2, label="support"),
-        Line2D([0], [0], color="red",   linewidth=2, label="attack"),
-        Line2D([0], [0], color="gray",  linewidth=2, label="otros"),
-    ]
-    plt.legend(handles=leyenda, loc="upper left", fontsize=9)
-    plt.title(f"Grafo argumentativo: {text_id}", fontsize=14)
-    plt.axis("off")
-    plt.tight_layout()
-    plt.show()
 
 # ------------------------------------------------------------------
 # Processo
 # ------------------------------------------------------------------
 for index, row in tqdm(conteo.iterrows(), total=len(conteo)):
-    name_graph = row['valor'] + name_graph_minimal
+    name_graph = row['valor'] + NAME_GRAPH_MINIMAL
     dfc_name_dataset_summary = get_dfc_dataset_sumary(indice_tableta_dataset=index)
     info = "info"
     g = "graph"
@@ -239,7 +211,7 @@ for index, row in tqdm(conteo.iterrows(), total=len(conteo)):
     dfc_name_dataset_summary[is_arborescence] = None
     dfc_name_dataset_summary[is_forest] = None
 
-    for idx, component_id in dfc_name_dataset_summary[columna].items():
+    for idx, component_id in dfc_name_dataset_summary[NAME_COLUMN].items():
         df_nodes = get_nodes(component_id)
         df_edges = get_edges(component_id)
         df_graph = get_data_graph(df_nodes, df_edges)

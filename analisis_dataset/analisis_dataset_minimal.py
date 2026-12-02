@@ -1,8 +1,10 @@
 # =====================================================================
+#  
 #  Title:           Analize of dataframe .pkl created to each dataset
 #  Description:     Is a secod step, it create a summary dataframe
 #  Version:         V6
 #  Author:          cbarreto
+# 
 # =====================================================================
 
 import pandas as pd
@@ -10,11 +12,12 @@ from tqdm import tqdm
 from pathlib import Path
 
 RESULT_FILE = "minimal_v6"
-name_dataframe_summary = "dataframe_summary"
+NAME_DATAFRAME_SUMMARY = "dataframe_summary"
 
 PROJECT_DIR = Path(__file__).resolve().parent
-result_path = PROJECT_DIR.parent / "results" / RESULT_FILE
-result_path = str(result_path) + "/"
+RESULT_DIR = PROJECT_DIR.parent / "results"
+result_dir = RESULT_DIR / RESULT_FILE
+result_path = str(result_dir) + "/"
 
 # Cargar el DataFrame
 datasets = {
@@ -88,5 +91,5 @@ for index, (key, df) in tqdm(enumerate(dfs.items()), total=len(dfs)):
 
 df_resultados = pd.json_normalize(dfs_sumary)
 df_resultados = df_resultados.rename(index=dfs_indices)
-df_resultados.to_pickle(result_path + name_dataframe_summary + ".pkl")
-df_resultados.to_csv(result_path + name_dataframe_summary + ".csv", index=True)
+df_resultados.to_pickle(result_path + NAME_DATAFRAME_SUMMARY + ".pkl")
+df_resultados.to_csv(result_path + NAME_DATAFRAME_SUMMARY + ".csv", index=True)
